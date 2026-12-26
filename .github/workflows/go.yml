@@ -14,7 +14,7 @@ jobs:
           check-latest: true
       - run: go version
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v10
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: latest
       - run: go test -v -coverprofile=profile.cov ./...
