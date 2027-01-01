@@ -20,7 +20,6 @@ func init() {
 
 	flag.StringVar(&pkgName, "pkg", "emoji", "output package")
 	flag.StringVar(&fileName, "o", "../../emoji_codemap.go", "output file")
-	flag.Parse()
 }
 
 // TemplateData emoji_codemap.go template
@@ -145,6 +144,8 @@ func createCodeMapSource(pkgName string, emojiCodeMap map[string]string, emojiRe
 }
 
 func main() {
+	flag.Parse()
+
 	emojiCodeMap, emojiRevCodeMap, err := createCodeMap()
 	if err != nil {
 		log.Fatalln(err)
