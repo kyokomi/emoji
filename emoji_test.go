@@ -61,6 +61,20 @@ func TestContinuityColons(t *testing.T) {
 	}
 }
 
+func TestShortCodeAfterColon(t *testing.T) {
+	smile := Emojize(":smile:")
+	for _, tt := range []struct{ input, want string }{
+		{"12:30:smile:", "12:30" + smile},
+		{"提醒:午餐:smile::beer:！", "提醒:午餐" + smile + Emojize(beerKey) + "！"},
+		{":abc:smile:", Emojize(":abc:") + "smile:"},
+		{"12:30:unknown:", "12:30:unknown:"},
+	} {
+		if got := Sprint(tt.input); got != tt.want {
+			t.Errorf("Sprint(%q) = %q, want %q", tt.input, got, tt.want)
+		}
+	}
+}
+
 func TestCodeMap(t *testing.T) {
 	m := CodeMap()
 	if &emojiCodeMap == &m {
@@ -168,6 +182,14 @@ func TestSprintf(t *testing.T) {
 	convertBeer := Sprintf("%s "+beerKey+beerText, "test")
 	if convertBeer != testFText {
 		t.Error("Sprintf ", convertBeer, testFText)
+	}
+}
+
+func TestSprintfShortCodeAfterTime(t *testing.T) {
+	got := Sprintf("午餐 %02d:%02d%s！", 12, 30, ":smile:")
+	want := "午餐 12:30" + Emojize(":smile:") + "！"
+	if got != want {
+		t.Errorf("Sprintf() = %q, want %q", got, want)
 	}
 }
 
