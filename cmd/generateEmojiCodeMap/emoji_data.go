@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 const emojiDataJsonURL = "https://github.com/iamcal/emoji-data/raw/master/emoji.json"
@@ -18,16 +19,28 @@ type EmojiData struct {
 	ObsoletedBy string `json:"obsoleted_by"`
 }
 
-// UnifiedToChar renders a character from its hexadecimal codepoint
+func parseCodePoint(code string) (rune, error) {
+	n, err := strconv.ParseUint(code, 16, 32)
+	if err != nil {
+		return 0, err
+	}
+	// WriteRune would silently replace invalid code points with U+FFFD.
+	if !utf8.ValidRune(rune(n)) {
+		return 0, fmt.Errorf("invalid Unicode code point U+%s", code)
+	}
+	return rune(n), nil
+}
+
+// UnifiedToChar renders a sequence of hyphen-separated hexadecimal code points.
 func UnifiedToChar(unified string) (string, error) {
 	codes := strings.Split(unified, "-")
 	var sb strings.Builder
 	for _, code := range codes {
-		s, err := strconv.ParseInt(code, 16, 32)
+		r, err := parseCodePoint(code)
 		if err != nil {
 			return "", err
 		}
-		sb.WriteRune(rune(s))
+		sb.WriteRune(r)
 	}
 	return sb.String(), nil
 }

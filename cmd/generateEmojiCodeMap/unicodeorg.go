@@ -66,22 +66,32 @@ func generateUnicodeorgCodeMap(body io.ReadCloser) (map[string]string, error) {
 			return
 		}
 		codes := strings.Fields(cols[1])
+		if len(codes) == 0 {
+			return
+		}
 		var sb strings.Builder
 		for _, code := range codes {
-			code = strings.ReplaceAll(code, "U+", "")
-			s, err := strconv.ParseInt(code, 16, 32)
+			r, err := parseCodePoint(strings.TrimPrefix(code, "U+"))
 			if err != nil {
 				log.Println("ERROR: code", err)
 				return
 			}
-			sb.WriteRune(rune(s))
+			sb.WriteRune(r)
 		}
 		unicodeEmoji.Code = sb.String()
 		shortName := strings.NewReplacer(shortNameReplaces...).Replace(cols[3])
-		unicodeEmoji.ShortName = strings.Replace(strings.TrimSpace(shortName), " ", "_", -1)
+		// The shortcode parser stops at any Unicode whitespace.
+		unicodeEmoji.ShortName = strings.Join(strings.Fields(shortName), "_")
+		if unicodeEmoji.ShortName == "" {
+			return
+		}
 		unicodeEmoji.OtherKeywords = strings.Fields(cols[4])
 		emojis = append(emojis, &unicodeEmoji)
 	})
+
+	if len(emojis) == 0 {
+		return nil, fmt.Errorf("no valid emoji rows found in Unicode chart")
+	}
 
 	emojiCodeMap := make(map[string]string)
 	for _, emoji := range emojis {
