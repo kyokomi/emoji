@@ -3,8 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
-	"net/http"
+	"log"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -46,17 +45,15 @@ func UnifiedToChar(unified string) (string, error) {
 }
 
 func createEmojiDataCodeMap() (map[string]string, error) {
-	res, err := http.Get(emojiDataJsonURL)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-
-	emojiFile, err := ioutil.ReadAll(res.Body)
+	emojiFile, err := fetchURL(emojiDataJsonURL)
 	if err != nil {
 		return nil, err
 	}
 
+	return parseEmojiDataCodeMap(emojiFile)
+}
+
+func parseEmojiDataCodeMap(emojiFile []byte) (map[string]string, error) {
 	var data []EmojiData
 	if err := json.Unmarshal(emojiFile, &data); err != nil {
 		return nil, err
@@ -64,19 +61,27 @@ func createEmojiDataCodeMap() (map[string]string, error) {
 
 	emojiCodeMap := make(map[string]string)
 	for _, emoji := range data {
-		if len(emoji.ShortName) == 0 || len(emoji.Unified) == 0 {
+		shortName, ok := normalizeShortName(emoji.ShortName)
+		if !ok || len(emoji.Unified) == 0 {
 			continue
 		}
 		unified := emoji.Unified
 		if len(emoji.ObsoletedBy) > 0 {
 			unified = emoji.ObsoletedBy
 		}
-		unicode, err := UnifiedToChar(unified)
+		unicodeStr, err := UnifiedToChar(unified)
 		if err != nil {
-			return nil, err
+			log.Printf("ERROR: invalid unified code %q for %q: %v", unified, shortName, err)
+			continue
 		}
-		unicode = fmt.Sprintf("%+q", strings.ToLower(unicode))
-		emojiCodeMap[emoji.ShortName] = unicode
+		if !isValidEmojiValue(unicodeStr) {
+			continue
+		}
+		emojiCodeMap[shortName] = fmt.Sprintf("%+q", unicodeStr)
+	}
+
+	if len(emojiCodeMap) == 0 {
+		return nil, fmt.Errorf("no valid emoji entries found in emoji-data")
 	}
 
 	return emojiCodeMap, nil

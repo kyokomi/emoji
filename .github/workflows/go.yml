@@ -26,8 +26,15 @@ jobs:
           GOTOOLCHAIN: auto
         run: |
           go build -o /dev/null ./generateEmojiCodeMap
-          go test ./...
+          go test -race ./...
           go vet ./...
+      - name: golangci-lint (cmd)
+        uses: golangci/golangci-lint-action@v10.0.0
+        with:
+          version: latest
+          working-directory: cmd
+        env:
+          GOTOOLCHAIN: auto
       - uses: shogo82148/actions-goveralls@v1
         with:
           path-to-profile: profile.cov

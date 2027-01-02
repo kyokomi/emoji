@@ -49,6 +49,15 @@ func TestPlusOne(t *testing.T) {
 	}
 }
 
+func TestCircledM(t *testing.T) {
+	if got, want := Emojize(":m:"), "\u24c2\ufe0f"+ReplacePadding; got != want {
+		t.Errorf("Emojize(%q) = %q, want %q", ":m:", got, want)
+	}
+	if got, want := Emojize(":circled_M:"), "\u24c2"+ReplacePadding; got != want {
+		t.Errorf("Emojize(%q) = %q, want %q", ":circled_M:", got, want)
+	}
+}
+
 func TestMultiColons(t *testing.T) {
 	var buf bytes.Buffer
 	_, err := Fprint(&buf, "A :smile: and another: :smile:")

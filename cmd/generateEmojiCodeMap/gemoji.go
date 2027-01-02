@@ -3,9 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
-	"net/http"
-	"strings"
 )
 
 const gemojiDBJsonURL = "https://raw.githubusercontent.com/github/gemoji/master/db/emoji.json"
@@ -19,17 +16,15 @@ type GemojiEmoji struct {
 }
 
 func createGemojiCodeMap() (map[string]string, error) {
-	res, err := http.Get(gemojiDBJsonURL)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-
-	emojiFile, err := ioutil.ReadAll(res.Body)
+	emojiFile, err := fetchURL(gemojiDBJsonURL)
 	if err != nil {
 		return nil, err
 	}
 
+	return parseGemojiCodeMap(emojiFile)
+}
+
+func parseGemojiCodeMap(emojiFile []byte) (map[string]string, error) {
 	var gs []GemojiEmoji
 	if err := json.Unmarshal(emojiFile, &gs); err != nil {
 		return nil, err
@@ -37,13 +32,21 @@ func createGemojiCodeMap() (map[string]string, error) {
 
 	emojiCodeMap := make(map[string]string)
 	for _, gemoji := range gs {
+		if !isValidEmojiValue(gemoji.Emoji) {
+			continue
+		}
+		quoted := fmt.Sprintf("%+q", gemoji.Emoji)
 		for _, a := range gemoji.Aliases {
-			if len(a) == 0 || len(gemoji.Emoji) == 0 {
+			name, ok := normalizeShortName(a)
+			if !ok {
 				continue
 			}
-			code := gemoji.Emoji
-			emojiCodeMap[a] = fmt.Sprintf("%+q", strings.ToLower(code))
+			emojiCodeMap[name] = quoted
 		}
+	}
+
+	if len(emojiCodeMap) == 0 {
+		return nil, fmt.Errorf("no valid emoji entries found in gemoji data")
 	}
 
 	return emojiCodeMap, nil
