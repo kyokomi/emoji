@@ -62,16 +62,41 @@ func TestContinuityColons(t *testing.T) {
 }
 
 func TestCodeMap(t *testing.T) {
-	m := CodeMap()
-	if &emojiCodeMap == &m {
-		t.Error("emojiCodeMap != EmojiCodeMap")
+	codes := CodeMap()
+	if len(codes) == 0 {
+		t.Fatal("empty emoji code map")
+	}
+	for code, value := range codes {
+		if value == "" || strings.ContainsRune(value, '\uFFFD') {
+			t.Errorf("invalid emoji %q for %q", value, code)
+		}
+		if got, want := Sprint(code), value+ReplacePadding; got != want {
+			t.Errorf("Sprint(%q) = %q, want %q", code, got, want)
+		}
 	}
 }
 
 func TestRevCodeMap(t *testing.T) {
-	m := RevCodeMap()
-	if &emojiRevCodeMap == &m {
-		t.Error("emojiRevCodeMap != EmojiRevCodeMap")
+	codes := CodeMap()
+	seen := make(map[string]bool, len(codes))
+	for value, aliases := range RevCodeMap() {
+		if len(aliases) == 0 {
+			t.Errorf("no aliases for %q", value)
+		}
+		for _, alias := range aliases {
+			if seen[alias] {
+				t.Errorf("duplicate alias %q", alias)
+			}
+			seen[alias] = true
+			if got, ok := codes[alias]; !ok || got != value {
+				t.Errorf("CodeMap()[%q] = %q, want %q", alias, got, value)
+			}
+		}
+	}
+	for code := range codes {
+		if !seen[code] {
+			t.Errorf("missing alias %q in reverse map", code)
+		}
 	}
 }
 

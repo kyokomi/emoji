@@ -80,7 +80,8 @@ func generateUnicodeorgCodeMap(body io.ReadCloser) (map[string]string, error) {
 		}
 		unicodeEmoji.Code = sb.String()
 		shortName := strings.NewReplacer(shortNameReplaces...).Replace(cols[3])
-		unicodeEmoji.ShortName = strings.Replace(strings.TrimSpace(shortName), " ", "_", -1)
+		// The shortcode parser stops at any Unicode whitespace.
+		unicodeEmoji.ShortName = strings.Join(strings.Fields(shortName), "_")
 		if unicodeEmoji.ShortName == "" {
 			return
 		}

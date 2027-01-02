@@ -2,9 +2,30 @@ package main
 
 import (
 	"io"
+	"maps"
 	"strings"
 	"testing"
 )
+
+func TestGenerateUnicodeorgCodeMapNormalizesWhitespace(t *testing.T) {
+	const chart = `<table>
+		<tr><td>1</td><td>U+1F469 U+200D U+1F4BB</td><td></td><td>woman technologist</td><td></td></tr>
+		<tr><td>2</td><td>U+1F469 U+200D U+1F4BB</td><td></td><td>woman&nbsp;technologist</td><td></td></tr>
+		<tr><td>3</td><td>U+1F44D</td><td></td><td>thumbs
+			up</td><td></td></tr>
+	</table>`
+	got, err := generateUnicodeorgCodeMap(io.NopCloser(strings.NewReader(chart)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"woman_technologist": `"\U0001f469\u200d\U0001f4bb"`,
+		"thumbs_up":          `"\U0001f44d"`,
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
 
 func TestGenerateUnicodeorgCodeMapSkipsInvalidRows(t *testing.T) {
 	const chart = `<table>
