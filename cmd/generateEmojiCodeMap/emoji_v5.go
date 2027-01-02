@@ -3,8 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
-	"net/http"
 	"strings"
 )
 
@@ -23,17 +21,15 @@ type Emojo struct {
 }
 
 func createEmojoCodeMap() (map[string]string, error) {
-	res, err := http.Get(emojoV5DBJsonURL)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-
-	emojiFile, err := ioutil.ReadAll(res.Body)
+	emojiFile, err := fetchURL(emojoV5DBJsonURL)
 	if err != nil {
 		return nil, err
 	}
 
+	return parseEmojoCodeMap(emojiFile)
+}
+
+func parseEmojoCodeMap(emojiFile []byte) (map[string]string, error) {
 	var gs []Emojo
 	if err := json.Unmarshal(emojiFile, &gs); err != nil {
 		return nil, err
@@ -41,12 +37,18 @@ func createEmojoCodeMap() (map[string]string, error) {
 
 	emojiCodeMap := make(map[string]string)
 	for _, gemoji := range gs {
-		shortCode := strings.Replace(gemoji.Shortcode, ":", "", 2)
-		if len(shortCode) == 0 || len(gemoji.Emoji) == 0 {
+		if !isValidEmojiValue(gemoji.Emoji) {
 			continue
 		}
-		code := gemoji.Emoji
-		emojiCodeMap[shortCode] = fmt.Sprintf("%+q", strings.ToLower(code))
+		shortCode, ok := normalizeShortName(strings.Trim(gemoji.Shortcode, ":"))
+		if !ok {
+			continue
+		}
+		emojiCodeMap[shortCode] = fmt.Sprintf("%+q", gemoji.Emoji)
+	}
+
+	if len(emojiCodeMap) == 0 {
+		return nil, fmt.Errorf("no valid emoji entries found in emojo v5 data")
 	}
 
 	return emojiCodeMap, nil

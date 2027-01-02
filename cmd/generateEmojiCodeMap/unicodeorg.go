@@ -1,10 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"log"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -14,24 +14,19 @@ import (
 const unicodeorgURL = "https://www.unicode.org/emoji/charts/emoji-list.html"
 
 func createUnicodeorgMap() (map[string]string, error) {
-	res, err := http.Get(unicodeorgURL)
+	data, err := fetchURL(unicodeorgURL)
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 {
-		return nil, fmt.Errorf("status code error: %d %s", res.StatusCode, res.Status)
-	}
 
-	return generateUnicodeorgCodeMap(res.Body)
+	return generateUnicodeorgCodeMap(io.NopCloser(bytes.NewReader(data)))
 }
 
 // UnicodeorgEmoji unicode.org emoji
 type UnicodeorgEmoji struct {
-	No            int
-	Code          string
-	ShortName     string
-	OtherKeywords []string
+	No        int
+	Code      string
+	ShortName string
 }
 
 var shortNameReplaces = []string{
@@ -59,8 +54,7 @@ func generateUnicodeorgCodeMap(body io.ReadCloser) (map[string]string, error) {
 			return
 		}
 
-		unicodeEmoji := UnicodeorgEmoji{}
-		unicodeEmoji.No, err = strconv.Atoi(cols[0])
+		no, err := strconv.Atoi(cols[0])
 		if err != nil {
 			log.Println("ERROR: no", err)
 			return
@@ -78,15 +72,20 @@ func generateUnicodeorgCodeMap(body io.ReadCloser) (map[string]string, error) {
 			}
 			sb.WriteRune(r)
 		}
-		unicodeEmoji.Code = sb.String()
-		shortName := strings.NewReplacer(shortNameReplaces...).Replace(cols[3])
-		// The shortcode parser stops at any Unicode whitespace.
-		unicodeEmoji.ShortName = strings.Join(strings.Fields(shortName), "_")
-		if unicodeEmoji.ShortName == "" {
+		emojiCode := sb.String()
+		if !isValidEmojiValue(emojiCode) {
 			return
 		}
-		unicodeEmoji.OtherKeywords = strings.Fields(cols[4])
-		emojis = append(emojis, &unicodeEmoji)
+		shortName := strings.NewReplacer(shortNameReplaces...).Replace(cols[3])
+		normalizedName, ok := normalizeShortName(shortName)
+		if !ok {
+			return
+		}
+		emojis = append(emojis, &UnicodeorgEmoji{
+			No:        no,
+			Code:      emojiCode,
+			ShortName: normalizedName,
+		})
 	})
 
 	if len(emojis) == 0 {
