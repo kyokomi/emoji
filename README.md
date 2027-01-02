@@ -3,7 +3,7 @@ Emoji is a simple golang package.
 
 ![go workflow](https://github.com/kyokomi/emoji/actions/workflows/go.yml/badge.svg)
 [![Coverage Status](https://coveralls.io/repos/kyokomi/emoji/badge.png?branch=main)](https://coveralls.io/r/kyokomi/emoji?branch=main)
-[![GoDoc](https://pkg.go.dev/badge/github.com/kyokomi/emoji.svg)](https://pkg.go.dev/github.com/kyokomi/emoji/v2)
+[![GoDoc](https://pkg.go.dev/badge/github.com/kyokomi/emoji/v2.svg)](https://pkg.go.dev/github.com/kyokomi/emoji/v2)
 
 Get it:
 
@@ -46,7 +46,7 @@ func main() {
 
 ## Reference
 
-- [unicode Emoji Charts](http://www.unicode.org/emoji/charts/emoji-list.html)
+- [unicode Emoji Charts](https://www.unicode.org/emoji/charts/emoji-list.html)
 
 ## License
 
