@@ -18,11 +18,13 @@ var (
 )
 
 // CodeMap gets the underlying map of emoji.
+// Callers must treat the returned map as read-only and must not modify it.
 func CodeMap() map[string]string {
 	return emojiCode()
 }
 
 // RevCodeMap gets the underlying map of emoji.
+// Callers must treat the returned map as read-only and must not modify it.
 func RevCodeMap() map[string][]string {
 	return emojiRevCode()
 }
@@ -47,7 +49,7 @@ func NormalizeShortCode(shortCode string) string {
 }
 
 // regular expression that matches :flag-[countrycode]:
-var flagRegexp = regexp.MustCompile(":flag-([a-z]{2}):")
+var flagRegexp = regexp.MustCompile("^:flag-([a-z]{2}):$")
 
 // Emojize Converts the string passed as an argument to a emoji. For unsupported emoji, the string passed as an argument is returned as is.
 func Emojize(x string) string {
@@ -156,5 +158,5 @@ func Sprintf(format string, a ...interface{}) string {
 
 // Errorf is fmt.Errorf which supports emoji
 func Errorf(format string, a ...interface{}) error {
-	return errors.New(compile(Sprintf(format, a...)))
+	return errors.New(Sprintf(format, a...))
 }

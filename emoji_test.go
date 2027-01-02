@@ -2,11 +2,11 @@ package emoji
 
 import (
 	"bytes"
-	"fmt"
 	"math"
 	"strings"
 	"sync"
 	"testing"
+	"unicode/utf8"
 )
 
 const (
@@ -24,6 +24,20 @@ func TestFlag(t *testing.T) {
 	expected := "\U0001f1fA\U0001f1f8"
 	if f != expected {
 		t.Error("emojize ", f, "!=", expected)
+	}
+	for _, input := range []string{
+		"foo:flag-us:bar",
+		":flag-us:bar",
+		"foo:flag-us:",
+		":flag-usa:",
+		":flag-US:",
+	} {
+		if got := Emojize(input); got != input {
+			t.Errorf("Emojize(%q) = %q, want %q", input, got, input)
+		}
+	}
+	if got, want := Sprint("foo:flag-us:bar"), "foo"+expected+"bar"; got != want {
+		t.Errorf("Sprint(%q) = %q, want %q", "foo:flag-us:bar", got, want)
 	}
 }
 
@@ -81,7 +95,7 @@ func TestCodeMap(t *testing.T) {
 		t.Fatal("empty emoji code map")
 	}
 	for code, value := range codes {
-		if value == "" || strings.ContainsRune(value, '\uFFFD') {
+		if value == "" || !utf8.ValidString(value) || strings.ContainsRune(value, '\uFFFD') {
 			t.Errorf("invalid emoji %q for %q", value, code)
 		}
 		if got, want := Sprint(code), value+ReplacePadding; got != want {
@@ -125,7 +139,7 @@ func TestHasAlias(t *testing.T) {
 	}
 }
 
-func TestNoramlizeShortCode(t *testing.T) {
+func TestNormalizeShortCode(t *testing.T) {
 	test := ":thumbs_up:"
 	expected := ":+1:"
 	normalized := NormalizeShortCode(test)
@@ -219,9 +233,9 @@ func TestSprintfShortCodeAfterTime(t *testing.T) {
 }
 
 func TestErrorf(t *testing.T) {
-	error := Errorf("%s "+beerKey+beerText, "test")
-	if error.Error() != testFText {
-		t.Error("Errorf ", error, testFText)
+	err := Errorf("%s "+beerKey+beerText, "test")
+	if err.Error() != testFText {
+		t.Error("Errorf ", err, testFText)
 	}
 }
 
@@ -230,7 +244,44 @@ func TestSprintMulti(t *testing.T) {
 	if convertBeer != (testText + testText) {
 		t.Error("Sprint ", convertBeer, testText)
 	}
-	fmt.Println(convertBeer)
+}
+
+func TestConcurrentAccess(t *testing.T) {
+	const (
+		goroutines = 16
+		iterations = 100
+	)
+	wantSprint := "12:30" + Emojize(":smile:") + " \U0001f1fA\U0001f1f8"
+	wantBeer := Emojize(beerKey)
+
+	var wg sync.WaitGroup
+	wg.Add(goroutines)
+	for g := 0; g < goroutines; g++ {
+		go func() {
+			defer wg.Done()
+			for i := 0; i < iterations; i++ {
+				if got := Sprint("12:30:smile: :flag-us:"); got != wantSprint {
+					t.Errorf("Sprint() = %q, want %q", got, wantSprint)
+				}
+				if got := Emojize(beerKey); got != wantBeer {
+					t.Errorf("Emojize(%q) = %q, want %q", beerKey, got, wantBeer)
+				}
+				if len(CodeMap()) == 0 {
+					t.Error("CodeMap() returned empty map")
+				}
+				if len(RevCodeMap()) == 0 {
+					t.Error("RevCodeMap() returned empty map")
+				}
+				if !HasAlias(":+1:") {
+					t.Error("HasAlias(:+1:) = false, want true")
+				}
+				if got := NormalizeShortCode(":thumbs_up:"); got != ":+1:" {
+					t.Errorf("NormalizeShortCode(:thumbs_up:) = %q, want %q", got, ":+1:")
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 // Copyright 2016 The Hugo Authors. All rights reserved.
